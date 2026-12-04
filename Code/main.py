@@ -4,7 +4,6 @@ import numpy as np
 from constants import H0, OMEGA_M_VALUES, Z_GRID, ALPHA_VALUES
 from functions import (
     distance_modulus,
-    hubble_parameter,
     luminosity_distance,
     processing_data,
     union_chi2,
@@ -31,7 +30,7 @@ def main():
     fig, ax = plt.subplots(figsize=(8, 6))
     d_l_results = []
     for omega_m in OMEGA_M_VALUES:
-        d_l = luminosity_distance(Z_GRID, omega_m, H0)
+        d_l = luminosity_distance(Z_GRID, omega_m, H0, 0)
         d_l_results.append(d_l)
         ax.plot(Z_GRID, d_l, label=rf"$\Omega_m = {omega_m}$")
     ax.set_xlabel("Redshift ($z$)", fontsize=12)
@@ -92,7 +91,7 @@ def main():
     fig.savefig("Chi2_3D_surface.pdf", format="pdf", bbox_inches="tight")
     plt.close(fig)
 
-    d_l_bestfit = luminosity_distance(Z_GRID, om_min, h0_min)
+    d_l_bestfit = luminosity_distance(Z_GRID, om_min, h0_min, 0)
     mu_bestfit = distance_modulus(d_l_bestfit)
     fig, ax = plt.subplots(figsize=(8, 6))
     ax.errorbar(

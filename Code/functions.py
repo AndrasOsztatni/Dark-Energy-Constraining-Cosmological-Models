@@ -11,11 +11,11 @@ def hubble_parameter(z: np.ndarray, omega_m: float, h0: float) -> np.ndarray:
     return np.sqrt(h0**2 * (omega_m * (1.0 + z) ** 3 + omega_lambda))
 
 
-def luminosity_distance(z: np.ndarray, omega_m: float, h0: float, c: float = C_LIGHT) -> np.ndarray:
+def luminosity_distance(z: np.ndarray, omega_m: float, h0: float, alpha: float, c: float = C_LIGHT) -> np.ndarray:
     sort_idx = np.argsort(z)
     z_sorted = z[sort_idx]
     z_with_zero = np.insert(z_sorted, 0, 0.0)
-    h_z = hubble_parameter(z_with_zero, omega_m, h0)
+    h_z = generalized_hubble_parameter(z_with_zero, omega_m, alpha, h0)
     integral_sorted = integrate.cumulative_trapezoid(1.0 / h_z, z_with_zero, initial=0.0)[1:]
     d_l_sorted = c * (1.0 + z_sorted) * integral_sorted
     d_l = np.empty_like(d_l_sorted)
@@ -60,7 +60,7 @@ def processing_data(filepath: str = "SCPUnion2.1_mu_vs_z.txt") -> tuple[np.ndarr
 
 
 def compute_chi_2(z_i: np.ndarray, mu_i: np.ndarray, sigma: np.ndarray, om: float, h0: float) -> float:
-    d_l_th = luminosity_distance(z_i, om, h0)
+    d_l_th = luminosity_distance(z_i, om, h0, 0)
     valid = (d_l_th > 0) & (sigma > 0) & np.isfinite(d_l_th)
     if not np.any(valid):
         return np.inf
