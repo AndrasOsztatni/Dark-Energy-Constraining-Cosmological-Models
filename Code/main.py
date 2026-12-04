@@ -20,7 +20,7 @@ def main():
 
     fig, ax = plt.subplots(figsize=(8, 6))
     for omega_m in OMEGA_M_VALUES:
-        ax.plot(Z_GRID, hubble_parameter(Z_GRID, omega_m, H0), label=rf"$\Omega_m = {omega_m}$")
+        ax.plot(Z_GRID, generalized_hubble_parameter(Z_GRID, omega_m, 0.0 ,H0), label=rf"$\Omega_m = {omega_m}$")
     ax.set_xlabel("Redshift ($z$)", fontsize=12)
     ax.set_ylabel("Hubble Parameter $H(z)$ [km/s/Mpc]", fontsize=12)
     ax.set_title("Hubble Parameter vs. Redshift", fontsize=14)
