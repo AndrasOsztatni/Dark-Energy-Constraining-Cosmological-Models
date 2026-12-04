@@ -5,10 +5,22 @@ from scipy import integrate, optimize
 
 from constants import C_LIGHT, H0_LINSPACE, OMEGA_LINSPACE
 
+def generalized_E(z: np.ndarray, omega_m: float, alpha: float)->np.ndarray:
+    if alpha==0:
+        omega_lambda = 1.0 - omega_m
+        return np.sqrt(omega_m * (1.0 + z) ** 3 + omega_lambda)
+    z = np.asarray(z, dtype=float)
+    c_term = omega_m * (1.0 + z) ** 3
+    om_rc = 1.0 - omega_m
+    
+    u0 = np.sqrt(c_term + max(om_rc, 0.0))
 
-def hubble_parameter(z: np.ndarray, omega_m: float, h0: float) -> np.ndarray:
-    omega_lambda = 1.0 - omega_m
-    return np.sqrt(h0**2 * (omega_m * (1.0 + z) ** 3 + omega_lambda))
+    f = lambda u: u**2 - u**alpha * om_rc - c_term
+    fprime = lambda u: 2.0 * u - alpha * om_rc * (u ** (alpha - 1.0))
+    return optimize.newton(f, u0, fprime=fprime, tol=1e-12, maxiter=50)
+
+def generalized_hubble_parameter(z: np.ndarray, omega_m: float, alpha: float, h0: float)->np.ndarray:
+    return h0 * generalized_E(z, omega_m, alpha)
 
 
 def luminosity_distance(z: np.ndarray, omega_m: float, h0: float, alpha: float, c: float = C_LIGHT) -> np.ndarray:
@@ -69,15 +81,12 @@ def compute_chi_2(z_i: np.ndarray, mu_i: np.ndarray, sigma: np.ndarray, om: floa
     return float(np.sum(residuals**2))
 
 
-def dimensionless_E(z: np.ndarray, omega_m: float) -> np.ndarray:
-    return np.sqrt(omega_m * (1.0 + z) ** 3 + (1.0 - omega_m))
 
-
-def D_L_no_H0(z: np.ndarray, omega_m: float, c: float = C_LIGHT) -> np.ndarray:
+def D_L_no_H0(z: np.ndarray, omega_m: float, alpha: float, c: float = C_LIGHT) -> np.ndarray:
     sort_idx = np.argsort(z)
     z_sorted = z[sort_idx]
     z_with_zero = np.insert(z_sorted, 0, 0.0)
-    E_z = dimensionless_E(z_with_zero, omega_m)
+    E_z = generalized_E(z_with_zero, omega_m, alpha)
     integral_sorted = integrate.cumulative_trapezoid(1.0 / E_z, z_with_zero, initial=0.0)[1:]
     D_l_sorted = c * (1.0 + z_sorted) * integral_sorted
     D_l = np.empty_like(D_l_sorted)
@@ -90,9 +99,10 @@ def marginalized_chi2(
     mu_i: np.ndarray,
     sigma: np.ndarray,
     om: float,
+    alpha: float, 
     flat_prior_in_H0: bool = True,
 ) -> float:
-    D_l = D_L_no_H0(z_i, om)
+    D_l = D_L_no_H0(z_i, om, alpha)
     valid = (D_l > 0) & (sigma > 0) & np.isfinite(D_l)
     delta = mu_i[valid] - 5.0 * np.log10(D_l[valid])
     inv_var = 1.0 / (sigma[valid] ** 2)
@@ -159,18 +169,19 @@ def union_marginalized_chi2(
     z_obs: np.ndarray,
     mu_obs: np.ndarray,
     mu_err: np.ndarray,
+    alpha: float
 ) -> tuple[float, float, float, float]:
-    chi2_marg = np.array([marginalized_chi2(z_obs, mu_obs, mu_err, om) for om in OMEGA_LINSPACE])
+    chi2_marg = np.array([marginalized_chi2(z_obs, mu_obs, mu_err, om, alpha) for om in OMEGA_LINSPACE])
 
     res = optimize.minimize_scalar(
-        lambda om: marginalized_chi2(z_obs, mu_obs, mu_err, om),
+        lambda om: marginalized_chi2(z_obs, mu_obs, mu_err, om, alpha),
         bounds=(0.01, 0.99),
         method="bounded",
     )
     om_best = float(res.x)
     chi2_min = float(res.fun)
 
-    delta_fn = lambda om: marginalized_chi2(z_obs, mu_obs, mu_err, om) - (chi2_min + 1.0)
+    delta_fn = lambda om: marginalized_chi2(z_obs, mu_obs, mu_err, om, alpha) - (chi2_min + 1.0)
     om_low = float(optimize.brentq(delta_fn, 0.001, om_best))
     om_high = float(optimize.brentq(delta_fn, om_best, 0.999))
     err_minus = om_best - om_low
@@ -218,19 +229,5 @@ def union_marginalized_chi2(
     return om_best, err_minus, err_plus, chi2_min
 
 
-def generalized_hubble_parameter(z: np.ndarray, omega_m: float, alpha: float, h0: float)->np.ndarray:
-    if alpha==0:
-        omega_lambda = 1.0 - omega_m
-        return np.sqrt(h0**2 * (omega_m * (1.0 + z) ** 3 + omega_lambda))
-    z = np.asarray(z, dtype=float)
-    c_term = omega_m * (1.0 + z) ** 3
-    om_rc = 1.0 - omega_m
-    
-    u0 = np.sqrt(c_term + max(om_rc, 0.0))
-
-    f = lambda u: u**2 - u**alpha * om_rc - c_term
-    fprime = lambda u: 2.0 * u - alpha * om_rc * (u ** (alpha - 1.0))
-
-    return h0 * optimize.newton(f, u0, fprime=fprime, tol=1e-12, maxiter=50)
 
 

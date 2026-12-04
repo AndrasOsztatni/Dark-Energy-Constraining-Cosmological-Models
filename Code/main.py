@@ -53,7 +53,7 @@ def main():
 
     z_obs, mu_obs, mu_err = processing_data()
     Om_grid, H0_grid, Chi2_grid, chi_min, om_min, h0_min = union_chi2(z_obs, mu_obs, mu_err)
-    union_marginalized_chi2(z_obs, mu_obs, mu_err)
+    union_marginalized_chi2(z_obs, mu_obs, mu_err, 0.0)
 
     fig = plt.figure(figsize=(10, 7))
     ax3d = fig.add_subplot(111, projection="3d", computed_zorder=False)
