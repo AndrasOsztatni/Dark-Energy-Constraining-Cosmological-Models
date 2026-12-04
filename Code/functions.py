@@ -216,3 +216,21 @@ def union_marginalized_chi2(
     fig.savefig("Marginalized_chi2.pdf", format="pdf", bbox_inches="tight")
     plt.close(fig)
     return om_best, err_minus, err_plus, chi2_min
+
+
+def generalized_hubble_parameter(z: np.ndarray, omega_m: float, alpha: float, h0: float)->np.ndarray:
+    if alpha==0:
+        omega_lambda = 1.0 - omega_m
+        return np.sqrt(h0**2 * (omega_m * (1.0 + z) ** 3 + omega_lambda))
+    z = np.asarray(z, dtype=float)
+    c_term = omega_m * (1.0 + z) ** 3
+    om_rc = 1.0 - omega_m
+    
+    u0 = np.sqrt(c_term + max(om_rc, 0.0))
+
+    f = lambda u: u**2 - u**alpha * om_rc - c_term
+    fprime = lambda u: 2.0 * u - alpha * om_rc * (u ** (alpha - 1.0))
+
+    return h0 * optimize.newton(f, u0, fprime=fprime, tol=1e-12, maxiter=50)
+
+

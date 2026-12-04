@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt
 import numpy as np
 
-from constants import H0, OMEGA_M_VALUES, Z_GRID
+from constants import H0, OMEGA_M_VALUES, Z_GRID, ALPHA_VALUES
 from functions import (
     distance_modulus,
     hubble_parameter,
@@ -9,6 +9,7 @@ from functions import (
     processing_data,
     union_chi2,
     union_marginalized_chi2,
+    generalized_hubble_parameter
 )
 
 
@@ -120,6 +121,16 @@ def main():
     ax.legend(frameon=True)
     ax.grid(True)
     fig.savefig("Union2.1dataset_w_bestfit.pdf", format="pdf", bbox_inches="tight")
+    plt.close(fig)
+
+    fig, ax = plt.subplots(figsize=(8, 6))
+    for alpha in ALPHA_VALUES:
+        ax.plot(Z_GRID, generalized_hubble_parameter(Z_GRID, OMEGA_M_VALUES[1], alpha, H0), label=rf"$\alpha = {alpha}$")
+    ax.set_xlabel("Redshift ($z$)", fontsize=12)
+    ax.set_ylabel("DGP Hubble Parameter $H(z)$ [km/s/Mpc]", fontsize=12)
+    ax.set_title("Hubble Parameter vs. Redshift in DGP Cosmology", fontsize=14)
+    ax.legend(frameon=True)
+    fig.savefig("DGP_Hubble_Parameter_depending_on_Redshift.pdf", bbox_inches="tight")
     plt.close(fig)
 
     print("All plots successfully generated and saved as PDFs!")
