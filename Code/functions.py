@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 from scipy import integrate, optimize
 
-from constants import C_LIGHT, H0_LINSPACE, OMEGA_LINSPACE
+from constants import C_LIGHT, H0_LINSPACE, OMEGA_LINSPACE, ALPHA_LINSPACE, OMEGA_DGP_LINSPACE
 
 def generalized_E(z: np.ndarray, omega_m: float, alpha: float)->np.ndarray:
     if alpha==0:
@@ -109,8 +109,8 @@ def marginalized_chi2(
     A = np.sum((delta**2) * inv_var)
     B = np.sum(delta * inv_var)
     C = np.sum(inv_var)
-    alpha = (np.log(10.0) / 5.0) if flat_prior_in_H0 else 0.0
-    return float(A - ((B - alpha) ** 2) / C)
+    jacobian = (np.log(10.0) / 5.0) if flat_prior_in_H0 else 0.0
+    return float(A - ((B - jacobian) ** 2) / C)
 
 
 def union_chi2(
@@ -228,6 +228,76 @@ def union_marginalized_chi2(
     plt.close(fig)
     return om_best, err_minus, err_plus, chi2_min
 
+def union_marginalized_chi2_dgp(
+    z_obs: np.ndarray,
+    mu_obs: np.ndarray,
+    mu_err: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, float, float, float]:
+    Om_grid, Alpha_grid = np.meshgrid(OMEGA_DGP_LINSPACE, ALPHA_LINSPACE)
+    Chi2_grid = np.zeros_like(Om_grid)
 
+    for i in range(ALPHA_LINSPACE.shape[0]):
+        for j in range(OMEGA_DGP_LINSPACE.shape[0]):
+            Chi2_grid[i, j] = marginalized_chi2(
+                z_obs, mu_obs, mu_err, Om_grid[i, j], Alpha_grid[i, j]
+            )
+
+    min_idx = np.unravel_index(np.argmin(Chi2_grid), Chi2_grid.shape)
+    chi_min = float(Chi2_grid[min_idx])
+    om_min = float(Om_grid[min_idx])
+    alpha_min = float(Alpha_grid[min_idx])
+
+    mask_1sigma = Chi2_grid <= (chi_min + 1.0)
+    om_err_plus = np.max(Om_grid[mask_1sigma]) - om_min
+    om_err_minus = om_min - np.min(Om_grid[mask_1sigma])
+    alpha_err_plus = np.max(Alpha_grid[mask_1sigma]) - alpha_min
+    alpha_err_minus = alpha_min - np.min(Alpha_grid[mask_1sigma])
+
+    print(
+        f"DGP Best fit (chi2_min = {chi_min:.2f}): "
+        f"Omega_m = {om_min:.3f} +{om_err_plus:.3f} / -{om_err_minus:.3f}, "
+        f"alpha = {alpha_min:.3f} +{alpha_err_plus:.3f} / -{alpha_err_minus:.3f}"
+    )
+
+    fig, ax = plt.subplots(figsize=(8, 6))
+    contour = ax.contourf(Om_grid, Alpha_grid, Chi2_grid, levels=50, cmap="viridis")
+    levels = [chi_min + 2.30, chi_min + 6.18, chi_min + 11.83]
+    cs = ax.contour(
+        Om_grid,
+        Alpha_grid,
+        Chi2_grid,
+        levels=levels,
+        colors="white",
+        linestyles=["-", "--", ":"],
+        linewidths=1.5,
+    )
+    ax.clabel(
+        cs,
+        inline=True,
+        fontsize=10,
+        fmt={levels[0]: r"$1\sigma$", levels[1]: r"$2\sigma$", levels[2]: r"$3\sigma$"},
+    )
+    ax.axhline(0.0, color="cyan", linestyle="--", lw=1.0, label=r"$\Lambda$CDM ($\alpha = 0$)")
+    ax.axhline(1.0, color="orange", linestyle="--", lw=1.0, label=r"DGP ($\alpha = 1$)")
+    ax.scatter(
+        [om_min],
+        [alpha_min],
+        color="yellow",
+        edgecolors="black",
+        s=120,
+        marker="*",
+        zorder=10,
+        label=rf"Min $\tilde{{\chi}}^2$ ($\Omega_m={om_min:.2f}, \alpha={alpha_min:.2f}$)",
+    )
+    cbar = fig.colorbar(contour, ax=ax)
+    cbar.set_label(r"Marginalized $\tilde{\chi}^2(\Omega_m, \alpha)$", fontsize=12)
+    ax.set_xlabel(r"Matter Density ($\Omega_m$)", fontsize=12)
+    ax.set_ylabel(r"DGP Parameter ($\alpha$)", fontsize=12)
+    ax.set_title(r"Marginalized $\chi^2$ Contour Plot over $(\Omega_m, \alpha)$", fontsize=14)
+    ax.legend(frameon=True)
+    fig.savefig("DGP_marginalized_chi2_contour.pdf", format="pdf", bbox_inches="tight")
+    plt.close(fig)
+
+    return Om_grid, Alpha_grid, Chi2_grid, chi_min, om_min, alpha_min
 
 

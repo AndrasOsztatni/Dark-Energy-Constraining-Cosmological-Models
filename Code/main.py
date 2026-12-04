@@ -8,7 +8,8 @@ from functions import (
     processing_data,
     union_chi2,
     union_marginalized_chi2,
-    generalized_hubble_parameter
+    generalized_hubble_parameter,
+    union_marginalized_chi2_dgp
 )
 
 
@@ -132,6 +133,7 @@ def main():
     fig.savefig("DGP_Hubble_Parameter_depending_on_Redshift.pdf", bbox_inches="tight")
     plt.close(fig)
 
+    Om_grid, Alpha_grid, Chi2_grid, chi_min, om_min, alpha_min = union_marginalized_chi2_dgp(z_obs, mu_obs, mu_err)
     print("All plots successfully generated and saved as PDFs!")
 
 
