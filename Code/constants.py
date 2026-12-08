@@ -10,4 +10,4 @@ OMEGA_LINSPACE = np.linspace(0.2, 0.4, 100)
 H0_LINSPACE = np.linspace(65, 75, 100)
 ALPHA_VALUES = [-2.0, -1.0, 0.0, 0.3, 1.0, 1.9]
 OMEGA_DGP_LINSPACE = np.linspace(0.05, 0.55, 100)
-ALPHA_LINSPACE = np.linspace(-2.0, 1.9, 100)
+ALPHA_LINSPACE = np.linspace(-7.0, 1.9, 300)
